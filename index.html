@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>In-House Hotel Recommender — NCF End-to-End Solution</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2d3542;
+    --ink:#e6edf3; --muted:#9aa7b4; --accent:#4f9dff; --accent2:#7ee787;
+    --warn:#f0a35e; --pink:#ff7eb6; --purple:#bc8cff; --code:#0b0f16;
+    --user:#4f9dff; --hotel:#7ee787; --model:#bc8cff; --serve:#f0a35e;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;font-size:16px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px 120px}
+  header.hero{padding:64px 22px 44px;background:
+    radial-gradient(1200px 400px at 20% -10%,rgba(79,157,255,.18),transparent),
+    radial-gradient(900px 400px at 90% 0%,rgba(188,140,255,.14),transparent);
+    border-bottom:1px solid var(--line)}
+  .hero-inner{max-width:1080px;margin:0 auto}
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;font-size:12px;margin-bottom:14px}
+  h1{font-size:40px;line-height:1.12;margin:0 0 16px;font-weight:800;letter-spacing:-.02em}
+  .lede{font-size:19px;color:var(--muted);max-width:760px;margin:0}
+  .paper-ref{margin-top:22px;font-size:13px;color:var(--muted);
+    border-left:3px solid var(--accent);padding:8px 14px;background:rgba(79,157,255,.06)}
+  .paper-ref a{color:var(--accent);text-decoration:none}
+  h2{font-size:28px;margin:56px 0 8px;font-weight:800;letter-spacing:-.01em;
+    padding-top:20px;border-top:1px solid var(--line)}
+  h2 .num{color:var(--accent);font-size:18px;vertical-align:middle;margin-right:10px;
+    font-variant-numeric:tabular-nums}
+  h3{font-size:20px;margin:34px 0 6px;font-weight:700;color:#fff}
+  h4{font-size:16px;margin:22px 0 4px;font-weight:700;color:var(--accent2)}
+  p{margin:12px 0}
+  .sub{color:var(--muted);font-size:15px;margin-top:2px}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;
+    background:#232b38;padding:2px 6px;border-radius:5px;color:#ffd9a0}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;overflow-x:auto;margin:16px 0;font-size:13px;line-height:1.6}
+  pre code{background:none;padding:0;color:#c9d1d9}
+  .tok-k{color:#ff7eb6}.tok-s{color:#a5d6ff}.tok-c{color:#6b7684;font-style:italic}
+  .tok-f{color:#d2a8ff}.tok-n{color:#79c0ff}.tok-t{color:#7ee787}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;margin:18px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;
+    border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+  .pill.user{background:rgba(79,157,255,.15);color:#8fc2ff}
+  .pill.hotel{background:rgba(126,231,135,.15);color:#9df0a4}
+  .pill.model{background:rgba(188,140,255,.15);color:#d2b0ff}
+  .pill.serve{background:rgba(240,163,94,.15);color:#f5c088}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--accent2);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td code{font-size:12.5px}
+  .metric-row{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0}
+  .metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:16px 20px;flex:1;min-width:150px}
+  .metric .v{font-size:30px;font-weight:800;color:var(--accent2);line-height:1}
+  .metric .l{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .callout{border-left:4px solid var(--accent);background:rgba(79,157,255,.07);
+    padding:14px 18px;border-radius:0 10px 10px 0;margin:18px 0}
+  .callout.warn{border-color:var(--warn);background:rgba(240,163,94,.08)}
+  .callout.ok{border-color:var(--accent2);background:rgba(126,231,135,.07)}
+  .toc{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:20px 24px;margin:30px 0}
+  .toc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:40px}
+  @media(max-width:820px){.toc ol{columns:1}}
+  .toc a{color:var(--ink);text-decoration:none;line-height:2}
+  .toc a:hover{color:var(--accent)}
+  svg{max-width:100%;height:auto;display:block}
+  .fig{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:22px;margin:22px 0}
+  .fig-cap{color:var(--muted);font-size:13px;text-align:center;margin-top:12px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:12.5px}
+  .legend span{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  ul.clean{list-style:none;padding-left:0}
+  ul.clean li{padding:7px 0 7px 26px;position:relative;border-bottom:1px solid var(--line)}
+  ul.clean li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .step{display:flex;gap:16px;margin:14px 0;align-items:flex-start}
+  .step .n{flex:0 0 34px;height:34px;border-radius:10px;background:var(--accent);
+    color:#04101f;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .step .b{flex:1}
+  .footer{margin-top:70px;padding-top:24px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:13px}
+  a.inline{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+  .tag{font-size:12px;color:var(--muted)}
+  .eq{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 16px;font-family:"SF Mono",Menlo,monospace;font-size:14px;
+    color:#ffd9a0;overflow-x:auto;margin:12px 0}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="kicker">End-to-End Engineering Solution</div>
+    <h1>Building an In-House Hotel Recommender with Neural Collaborative Filtering</h1>
+    <p class="lede">A complete, buildable blueprint — customer profiling, hotel profiling, and a
+    deep-learning ranking model — that recommends the best hotel for a given destination, adapted
+    from the NCF travel-recommendation research and re-targeted for hotels.</p>
+    <div class="paper-ref">
+      Source paper: <em>Deep neural collaborative filtering model for personalized travel recommendation</em>,
+      K. Aarif, J. Deepika, M. Ashwin Kumar, P. Sanjana — <em>Scientific Reports</em> 16, 4602 (2026).
+      <a href="https://www.nature.com/articles/s41598-025-34585-0" target="_blank">nature.com/articles/s41598-025-34585-0</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<div class="toc">
+  <strong>What's inside</strong>
+  <ol>
+    <li><a href="#s1">The idea in plain English</a></li>
+    <li><a href="#s2">What the paper actually does</a></li>
+    <li><a href="#s3">End-to-end system architecture</a></li>
+    <li><a href="#s4">Customer profile — data &amp; features</a></li>
+    <li><a href="#s5">Hotel profile — data &amp; features</a></li>
+    <li><a href="#s6">The recommendation flow</a></li>
+    <li><a href="#s7">The NCF model (with code)</a></li>
+    <li><a href="#s8">Cold-start &amp; data sparsity</a></li>
+    <li><a href="#s9">Serving &amp; the ranking API</a></li>
+    <li><a href="#s10">Training pipeline &amp; MLOps</a></li>
+    <li><a href="#s11">Evaluation &amp; metrics</a></li>
+    <li><a href="#s12">Build roadmap</a></li>
+  </ol>
+</div>
+
+<h2 id="s1"><span class="num">01</span>The idea in plain English</h2>
+<p>Imagine two lists. One is <b>everything we know about a traveller</b> (PD likes boutique stays,
+travels for work mid-week, hates noisy areas, budget ~₹8k/night). The other is
+<b>everything we know about a hotel</b> (its price band, vibe, amenities, location, review sentiment).
+The job of the recommender is to look at a traveller and a destination, then score every hotel in
+that destination by <em>"how much will this specific person love this specific hotel?"</em> — and
+return the best matches.</p>
+
+<p>The old way to do this ("collaborative filtering") is essentially: <em>find people similar to you,
+see what hotels they rated highly, recommend those.</em> It works, but it breaks in three common
+situations that dominate real hotel data:</p>
+
+<div class="grid3">
+  <div class="card"><span class="pill warn" style="background:rgba(240,163,94,.15);color:#f5c088">Sparsity</span>
+    <p class="sub">Most travellers have rated only a handful of hotels. The giant "who-rated-what"
+    grid is 99% empty, so similarity math is unreliable.</p></div>
+  <div class="card"><span class="pill warn" style="background:rgba(240,163,94,.15);color:#f5c088">Cold start</span>
+    <p class="sub">A brand-new user or a newly-listed hotel has no history at all — classic CF has
+    nothing to compare against.</p></div>
+  <div class="card"><span class="pill warn" style="background:rgba(240,163,94,.15);color:#f5c088">Non-linear taste</span>
+    <p class="sub">Real preferences aren't a simple dot product. "Cheap <em>and</em> central <em>but only</em>
+    if quiet" is a complex interaction a linear model can't capture.</p></div>
+</div>
+
+<p>The paper's answer — and our design — is <b>Neural Collaborative Filtering (NCF)</b>. Instead of
+computing similarity with a fixed formula, we let a neural network <em>learn</em> the relationship
+between users and items. Each user and each hotel gets turned into a compact vector ("embedding"),
+the two vectors are fed through a small deep network, and the network outputs a predicted rating.
+Because it's a neural net, it captures those messy non-linear tastes; because we blend in profile
+features and global rating context, it survives sparsity and cold start.</p>
+
+<div class="callout ok">
+  <b>The one-sentence version:</b> we learn a compact numeric fingerprint for every customer and every
+  hotel, feed pairs of fingerprints through a small neural network trained on past ratings, and use its
+  predicted score to rank hotels for a destination.
+</div>
+
+<h2 id="s2"><span class="num">02</span>What the paper actually does (and what we borrow)</h2>
+<p>The Scientific Reports paper builds a personalized <em>travel</em> recommender. Here's the honest
+mapping of what we take directly, what we adapt, and what we add for a production hotel system.</p>
+
+<table>
+  <thead><tr><th style="width:34%">Paper component</th><th style="width:33%">What it does</th><th style="width:33%">Our hotel adaptation</th></tr></thead>
+  <tbody>
+    <tr><td><b>NCF core (MLP)</b><br><span class="tag">Eq. 1–6</span></td>
+        <td>User &amp; item embeddings concatenated, passed through Dense(256)→Dropout(0.5)→Dense(128)→Dense(64)→output rating.</td>
+        <td>Kept as-is, but "item" = hotel, and we concatenate side-features (price band, amenities, sentiment) alongside the embeddings.</td></tr>
+    <tr><td><b>Closeness / Hamming</b><br><span class="tag">Eq. 10</span></td>
+        <td>Measures similarity between user-item preference vectors to sharpen recommendations.</td>
+        <td>Used as a candidate-generation filter and for "users like you also loved" explanations.</td></tr>
+    <tr><td><b>Global rating context</b><br><span class="tag">Eq. 12</span></td>
+        <td>Uses ALL ratings (not just overlapping items) to fight sparsity.</td>
+        <td>Feeds hotel global popularity + destination-level priors as features → strong cold-start fallback.</td></tr>
+    <tr><td><b>Jeffries-Matusita distance</b><br><span class="tag">Eq. 13</span></td>
+        <td>A refined user-similarity metric that beats plain cosine/Pearson.</td>
+        <td>Used in the neighbour-based candidate stage and to seed embeddings for cold users.</td></tr>
+    <tr><td><b>Sentiment correlation</b><br><span class="tag">r = 0.94</span></td>
+        <td>Review sentiment is highly correlated with rating; a strong predictor.</td>
+        <td>We run sentiment on hotel reviews and make it a first-class model feature.</td></tr>
+    <tr><td><b>Loss / metrics</b></td>
+        <td>MSE loss; MAE &amp; RMSE evaluation; 100 epochs, batch 20.</td>
+        <td>Same regression setup for the rating head; we add ranking metrics (Top-K, NDCG) for serving.</td></tr>
+  </tbody>
+</table>
+
+<div class="metric-row">
+  <div class="metric"><div class="v">0.669</div><div class="l">NCF test RMSE (paper)<br>vs CF 0.85 · CBF 0.78</div></div>
+  <div class="metric"><div class="v">84%</div><div class="l">Top-5 accuracy — true hotel<br>appears in top 5 picks</div></div>
+  <div class="metric"><div class="v">0.94</div><div class="l">Correlation between review<br>sentiment and rating</div></div>
+  <div class="metric"><div class="v">3 × 64</div><div class="l">3 dense layers,<br>embedding size 64</div></div>
+</div>
+<p class="sub">Figures above are the paper's reported results on their travel dataset — use them as
+sanity targets, not guarantees. Your numbers depend on your own data.</p>
+
+<h2 id="s3"><span class="num">03</span>End-to-end system architecture</h2>
+<p>Everything hangs off four planes: <span class="pill user">sources</span> raw data,
+<span class="pill hotel">profiling</span> turns raw data into clean features,
+<span class="pill model">intelligence</span> learns and predicts, and
+<span class="pill serve">serving</span> answers "best hotel in X?" in milliseconds. Batch/offline work
+is on the left; the real-time request path is on the right.</p>
+
+<div class="fig">
+<svg viewBox="0 0 980 640" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#5b6673"/>
+    </marker>
+    <style>
+      .box{rx:11; stroke-width:1.5}
+      .t{fill:#e6edf3; font-size:13px; font-weight:600}
+      .st{fill:#9aa7b4; font-size:11px}
+      .lbl{fill:#7b8794; font-size:11px; font-weight:700; letter-spacing:.08em}
+      .flow{stroke:#5b6673; stroke-width:1.6; fill:none; marker-end:url(#ar)}
+    </style>
+  </defs>
+
+  <!-- plane labels -->
+  <text class="lbl" x="20" y="30">DATA SOURCES</text>
+  <text class="lbl" x="20" y="196">PROFILING &amp; FEATURES</text>
+  <text class="lbl" x="20" y="366">INTELLIGENCE (OFFLINE TRAIN)</text>
+  <text class="lbl" x="20" y="516">SERVING (REAL-TIME)</text>
+
+  <!-- SOURCES -->
+  <rect class="box" x="20" y="42" width="150" height="52" rx="11" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="t" x="34" y="66">Booking / CRM</text><text class="st" x="34" y="82">stays, cancellations</text>
+  <rect class="box" x="185" y="42" width="150" height="52" rx="11" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="t" x="199" y="66">Clickstream</text><text class="st" x="199" y="82">searches, views, dwell</text>
+  <rect class="box" x="350" y="42" width="150" height="52" rx="11" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="t" x="364" y="66">Ratings &amp; reviews</text><text class="st" x="364" y="82">explicit + text</text>
+  <rect class="box" x="515" y="42" width="150" height="52" rx="11" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="t" x="529" y="66">Hotel catalog</text><text class="st" x="529" y="82">price, geo, amenities</text>
+  <rect class="box" x="680" y="42" width="150" height="52" rx="11" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="t" x="694" y="66">External signals</text><text class="st" x="694" y="82">weather, events, seasonality</text>
+
+  <!-- PROFILING -->
+  <rect class="box" x="130" y="208" width="220" height="60" rx="11" fill="#13291a" stroke="#2f6b39"/>
+  <text class="t" x="146" y="232">Customer Profile Store</text><text class="st" x="146" y="250">features + user_id embedding key</text>
+  <rect class="box" x="400" y="208" width="220" height="60" rx="11" fill="#13291a" stroke="#2f6b39"/>
+  <text class="t" x="416" y="232">Hotel Profile Store</text><text class="st" x="416" y="250">features + hotel_id embedding key</text>
+  <rect class="box" x="670" y="208" width="180" height="60" rx="11" fill="#13291a" stroke="#2f6b39"/>
+  <text class="t" x="686" y="232">Feature Store</text><text class="st" x="686" y="250">online + offline parity</text>
+
+  <!-- INTELLIGENCE -->
+  <rect class="box" x="130" y="380" width="200" height="58" rx="11" fill="#231a34" stroke="#5a3f86"/>
+  <text class="t" x="146" y="404">Training data builder</text><text class="st" x="146" y="422">(user, hotel, rating) triples</text>
+  <rect class="box" x="360" y="380" width="200" height="58" rx="11" fill="#231a34" stroke="#5a3f86"/>
+  <text class="t" x="376" y="404">NCF Model (MLP)</text><text class="st" x="376" y="422">embeddings → dense → rating</text>
+  <rect class="box" x="590" y="380" width="200" height="58" rx="11" fill="#231a34" stroke="#5a3f86"/>
+  <text class="t" x="606" y="404">Model Registry</text><text class="st" x="606" y="422">versioned artifacts + embeddings</text>
+
+  <!-- SERVING -->
+  <rect class="box" x="60" y="530" width="150" height="56" rx="11" fill="#2e2113" stroke="#8a6127"/>
+  <text class="t" x="74" y="553">Request</text><text class="st" x="74" y="571">user + destination</text>
+  <rect class="box" x="235" y="530" width="160" height="56" rx="11" fill="#2e2113" stroke="#8a6127"/>
+  <text class="t" x="249" y="553">Candidate gen</text><text class="st" x="249" y="571">hotels in destination</text>
+  <rect class="box" x="420" y="530" width="150" height="56" rx="11" fill="#2e2113" stroke="#8a6127"/>
+  <text class="t" x="434" y="553">NCF scoring</text><text class="st" x="434" y="571">batch predict ratings</text>
+  <rect class="box" x="595" y="530" width="150" height="56" rx="11" fill="#2e2113" stroke="#8a6127"/>
+  <text class="t" x="609" y="553">Re-rank + rules</text><text class="st" x="609" y="571">diversity, business</text>
+  <rect class="box" x="770" y="530" width="150" height="56" rx="11" fill="#2e2113" stroke="#8a6127"/>
+  <text class="t" x="784" y="553">Top-N hotels</text><text class="st" x="784" y="571">to app / API</text>
+
+  <!-- flows: sources -> profiling -->
+  <path class="flow" d="M95,94 C95,150 230,150 235,206"/>
+  <path class="flow" d="M260,94 C260,150 245,150 250,206"/>
+  <path class="flow" d="M425,94 C425,150 300,160 320,206"/>
+  <path class="flow" d="M590,94 C590,150 510,150 510,206"/>
+  <path class="flow" d="M755,94 C755,150 760,150 760,206"/>
+  <!-- profiling -> intelligence -->
+  <path class="flow" d="M230,268 C230,320 220,330 225,378"/>
+  <path class="flow" d="M510,268 C510,320 300,340 265,378"/>
+  <path class="flow" d="M230,438 L358,410"/>
+  <path class="flow" d="M560,409 L588,409"/>
+  <!-- feature store -> serving (dashed conceptually) -->
+  <path class="flow" d="M760,268 C900,360 900,470 745,540"/>
+  <!-- registry -> scoring -->
+  <path class="flow" d="M690,438 C690,485 500,490 495,528"/>
+  <!-- serving chain -->
+  <path class="flow" d="M210,558 L233,558"/>
+  <path class="flow" d="M395,558 L418,558"/>
+  <path class="flow" d="M570,558 L593,558"/>
+  <path class="flow" d="M745,558 L768,558"/>
+</svg>
+<div class="legend">
+  <span><i class="dot" style="background:#2f5c8f"></i>Data sources</span>
+  <span><i class="dot" style="background:#2f6b39"></i>Profiling &amp; features</span>
+  <span><i class="dot" style="background:#5a3f86"></i>Model / intelligence</span>
+  <span><i class="dot" style="background:#8a6127"></i>Real-time serving</span>
+</div>
+<div class="fig-cap">Fig. A — The two loops: an offline loop (top→middle) that builds profiles and trains the
+NCF model, and an online loop (bottom) that answers a live "best hotel in &lt;destination&gt;" request.</div>
+</div>
+
+<h4>Tech stack (a concrete, boring, works-in-production choice)</h4>
+<table>
+  <thead><tr><th>Layer</th><th>Pick</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Ingestion</td><td>Kafka / Kinesis + Airflow</td><td>Streaming events + scheduled batch jobs.</td></tr>
+    <tr><td>Warehouse / lake</td><td>BigQuery / Snowflake + S3</td><td>Store raw + curated tables; cheap replays.</td></tr>
+    <tr><td>Feature store</td><td>Feast (or Tecton)</td><td>Guarantees train/serve feature parity — the #1 cause of silent model bugs.</td></tr>
+    <tr><td>Model</td><td>PyTorch or TF/Keras</td><td>Paper uses Keras-style MLP; either works. Code below is PyTorch.</td></tr>
+    <tr><td>Candidate index</td><td>FAISS / pgvector</td><td>ANN search over hotel embeddings for fast candidate gen.</td></tr>
+    <tr><td>Serving</td><td>FastAPI + TorchServe/Triton</td><td>Low-latency scoring; scale horizontally.</td></tr>
+    <tr><td>Sentiment</td><td>Fine-tuned DistilBERT / VADER</td><td>Turns review text into the high-signal sentiment feature.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4"><span class="num">04</span>Customer profile — the data &amp; features</h2>
+<p>The customer profile is a living record that answers "who is this traveller and what do they
+respond to?" It has three tiers: <b>identity</b> (a stable key that maps to a learned embedding),
+<b>declared preferences</b> (explicit, from surveys/settings), and <b>behavioural signals</b>
+(implicit, derived from what they actually do). The paper stresses that implicit behaviour +
+explicit ratings together beat either alone — so we capture both.</p>
+
+<h4>Customer profile schema</h4>
+<pre><code class="tok-c">// customer_profile — one row per user, refreshed by batch + streaming updates</code>
+{
+  <span class="tok-s">"user_id"</span>: <span class="tok-s">"u_10293"</span>,              <span class="tok-c">// stable key → maps to a learned embedding vector</span>
+  <span class="tok-s">"identity"</span>: {
+    <span class="tok-s">"account_age_days"</span>: 812,
+    <span class="tok-s">"loyalty_tier"</span>: <span class="tok-s">"gold"</span>,
+    <span class="tok-s">"home_city"</span>: <span class="tok-s">"Bengaluru"</span>
+  },
+  <span class="tok-s">"declared_prefs"</span>: {          <span class="tok-c">// explicit — from onboarding / settings</span>
+    <span class="tok-s">"budget_band"</span>: <span class="tok-s">"mid"</span>,          <span class="tok-c">// budget | mid | premium | luxury</span>
+    <span class="tok-s">"preferred_amenities"</span>: [<span class="tok-s">"wifi"</span>, <span class="tok-s">"gym"</span>, <span class="tok-s">"quiet"</span>],
+    <span class="tok-s">"trip_purpose_bias"</span>: <span class="tok-s">"business"</span>,  <span class="tok-c">// business | leisure | family | mixed</span>
+    <span class="tok-s">"room_type_pref"</span>: <span class="tok-s">"king_nonsmoking"</span>
+  },
+  <span class="tok-s">"behaviour"</span>: {               <span class="tok-c">// implicit — derived from logs, the real gold</span>
+    <span class="tok-s">"avg_nightly_spend"</span>: 7940.0,
+    <span class="tok-s">"star_rating_affinity"</span>: 4.2,     <span class="tok-c">// mean star of hotels they book</span>
+    <span class="tok-s">"cancellation_rate"</span>: 0.08,
+    <span class="tok-s">"weekday_travel_ratio"</span>: 0.71,     <span class="tok-c">// business-leaning signal</span>
+    <span class="tok-s">"amenity_click_vector"</span>: {<span class="tok-s">"pool"</span>:0.1,<span class="tok-s">"spa"</span>:0.05,<span class="tok-s">"gym"</span>:0.4,<span class="tok-s">"wifi"</span>:0.9},
+    <span class="tok-s">"location_pref"</span>: {<span class="tok-s">"central"</span>:0.8,<span class="tok-s">"near_transit"</span>:0.7,<span class="tok-s">"beachfront"</span>:0.1},
+    <span class="tok-s">"price_sensitivity"</span>: 0.63,        <span class="tok-c">// how much price swings their choice</span>
+    <span class="tok-s">"avg_review_sentiment_given"</span>: 0.55
+  },
+  <span class="tok-s">"context_defaults"</span>: {        <span class="tok-c">// filled per-request at serve time</span>
+    <span class="tok-s">"party_size"</span>: 1,
+    <span class="tok-s">"season_bias"</span>: <span class="tok-s">"any"</span>
+  },
+  <span class="tok-s">"updated_at"</span>: <span class="tok-s">"2026-06-30T22:14:00Z"</span>
+}</pre>
+
+<h4>How raw events become these features</h4>
+<ul class="clean">
+  <li><b>Ratings & reviews →</b> <code>star_rating_affinity</code>, <code>avg_review_sentiment_given</code> (run sentiment model on their written reviews).</li>
+  <li><b>Clickstream →</b> <code>amenity_click_vector</code>, <code>location_pref</code> (aggregate what filters/cards they engage with; decay old events).</li>
+  <li><b>Bookings →</b> <code>avg_nightly_spend</code>, <code>weekday_travel_ratio</code>, <code>cancellation_rate</code>.</li>
+  <li><b>The <code>user_id</code> itself →</b> the single most powerful feature: it indexes a <em>learned embedding</em> the NCF model trains from scratch, capturing taste that no hand-made feature can name.</li>
+</ul>
+
+<div class="callout">
+  <b>Feature freshness rule:</b> behavioural features use <em>time-decayed</em> aggregates
+  (e.g. exponential decay, half-life ~90 days) so last month's behaviour outweighs last year's.
+  Recency is what makes the recommender feel "alive."
+</div>
+
+<h2 id="s5"><span class="num">05</span>Hotel profile — the data &amp; features</h2>
+<p>The hotel profile is the "item" side. The paper enriches items with attributes like food quality,
+cultural sites, accommodations, and weather. For hotels we make that concrete: intrinsic attributes,
+learned quality signals, and — crucially — <b>review sentiment</b>, which the paper found correlates
+0.94 with rating.</p>
+
+<h4>Hotel profile schema</h4>
+<pre><code class="tok-c">// hotel_profile — one row per hotel, refreshed nightly + on review/price change</code>
+{
+  <span class="tok-s">"hotel_id"</span>: <span class="tok-s">"h_55871"</span>,             <span class="tok-c">// stable key → maps to a learned embedding vector</span>
+  <span class="tok-s">"destination"</span>: {
+    <span class="tok-s">"city"</span>: <span class="tok-s">"Goa"</span>, <span class="tok-s">"country"</span>: <span class="tok-s">"IN"</span>,
+    <span class="tok-s">"geo"</span>: {<span class="tok-s">"lat"</span>:15.552, <span class="tok-s">"lng"</span>:73.751},
+    <span class="tok-s">"neighborhood"</span>: <span class="tok-s">"Candolim"</span>,
+    <span class="tok-s">"dist_to_center_km"</span>: 3.2,
+    <span class="tok-s">"dist_to_transit_km"</span>: 1.1
+  },
+  <span class="tok-s">"intrinsic"</span>: {
+    <span class="tok-s">"star_rating"</span>: 4,
+    <span class="tok-s">"price_band"</span>: <span class="tok-s">"mid"</span>,
+    <span class="tok-s">"avg_nightly_price"</span>: 6800.0,
+    <span class="tok-s">"room_types"</span>: [<span class="tok-s">"deluxe"</span>, <span class="tok-s">"suite"</span>],
+    <span class="tok-s">"amenity_vector"</span>: {<span class="tok-s">"pool"</span>:1,<span class="tok-s">"spa"</span>:1,<span class="tok-s">"gym"</span>:1,<span class="tok-s">"wifi"</span>:1,<span class="tok-s">"beachfront"</span>:1,<span class="tok-s">"quiet"</span>:0},
+    <span class="tok-s">"property_type"</span>: <span class="tok-s">"resort"</span>
+  },
+  <span class="tok-s">"quality_signals"</span>: {         <span class="tok-c">// learned / aggregated from reviews + behaviour</span>
+    <span class="tok-s">"avg_rating"</span>: 4.3,
+    <span class="tok-s">"rating_count"</span>: 1284,
+    <span class="tok-s">"review_sentiment"</span>: 0.78,        <span class="tok-c">// NLP sentiment — high-signal (r≈0.94 w/ rating)</span>
+    <span class="tok-s">"sentiment_aspects"</span>: {<span class="tok-s">"cleanliness"</span>:0.82,<span class="tok-s">"service"</span>:0.74,<span class="tok-s">"value"</span>:0.61,<span class="tok-s">"noise"</span>:0.40},
+    <span class="tok-s">"booking_conversion"</span>: 0.12,
+    <span class="tok-s">"repeat_guest_ratio"</span>: 0.19
+  },
+  <span class="tok-s">"popularity"</span>: {              <span class="tok-c">// GLOBAL context — the cold-start lifeline (paper Eq. 12)</span>
+    <span class="tok-s">"global_pop_score"</span>: 0.71,        <span class="tok-c">// normalized across all hotels</span>
+    <span class="tok-s">"destination_rank"</span>: 7,           <span class="tok-c">// rank within its city</span>
+    <span class="tok-s">"seasonality_vector"</span>: {<span class="tok-s">"summer"</span>:0.9,<span class="tok-s">"monsoon"</span>:0.3,<span class="tok-s">"winter"</span>:0.8}
+  },
+  <span class="tok-s">"updated_at"</span>: <span class="tok-s">"2026-06-30T02:00:00Z"</span>
+}</pre>
+
+<div class="grid2">
+  <div class="card"><span class="pill hotel">Why sentiment is a feature, not a filter</span>
+    <p class="sub">The paper reports review sentiment correlates ~0.94 with rating. That means a
+    hotel's aggregate sentiment (and per-aspect sentiment like "noise" or "service") is one of the
+    strongest predictors you can hand the model — far better than star rating alone.</p></div>
+  <div class="card"><span class="pill hotel">Why global popularity matters</span>
+    <p class="sub">When a hotel is new or rarely rated, its personalized signal is weak. The
+    <code>global_pop_score</code> and <code>destination_rank</code> (the paper's "global rating
+    context") give the model a sensible prior so cold hotels still rank reasonably.</p></div>
+</div>
+
+<h2 id="s6"><span class="num">06</span>The recommendation flow — "best hotel in a destination"</h2>
+<p>This is the exact sequence when PD opens the app and searches "Goa, 2 nights". It's the classic
+<b>candidate generation → scoring → re-ranking</b> funnel: cheaply narrow thousands of hotels to a
+few hundred, score those precisely with NCF, then apply business rules and diversity.</p>
+
+<div class="fig">
+<svg viewBox="0 0 940 470" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+  <defs>
+    <marker id="ar2" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#5b6673"/></marker>
+    <style>
+      .t2{fill:#e6edf3;font-size:13px;font-weight:700}
+      .s2{fill:#9aa7b4;font-size:11px}
+      .f2{stroke:#5b6673;stroke-width:1.8;fill:none;marker-end:url(#ar2)}
+      .cnt{fill:#7ee787;font-size:11px;font-weight:700}
+    </style>
+  </defs>
+
+  <!-- step 1 -->
+  <rect x="30" y="40" width="200" height="78" rx="12" fill="#12233b" stroke="#2f5c8f" stroke-width="1.5"/>
+  <text class="t2" x="46" y="66">1 · Request in</text>
+  <text class="s2" x="46" y="86">user_id = u_10293</text>
+  <text class="s2" x="46" y="103">destination = Goa, 2 nights</text>
+
+  <!-- step 2 -->
+  <rect x="30" y="160" width="200" height="92" rx="12" fill="#12233b" stroke="#2f5c8f" stroke-width="1.5"/>
+  <text class="t2" x="46" y="186">2 · Fetch profiles</text>
+  <text class="s2" x="46" y="206">customer profile (features)</text>
+  <text class="s2" x="46" y="223">+ user embedding vector</text>
+  <text class="s2" x="46" y="240">from Feature Store</text>
+
+  <!-- step 3 candidate gen -->
+  <rect x="290" y="150" width="220" height="112" rx="12" fill="#2e2113" stroke="#8a6127" stroke-width="1.5"/>
+  <text class="t2" x="306" y="176">3 · Candidate generation</text>
+  <text class="s2" x="306" y="196">• hard filters: city=Goa,</text>
+  <text class="s2" x="306" y="212">  available, budget band</text>
+  <text class="s2" x="306" y="228">• ANN search on embeddings</text>
+  <text class="s2" x="306" y="244">• J-M / closeness neighbours</text>
+  <text class="cnt" x="306" y="258">~2000 hotels → ~200</text>
+
+  <!-- step 4 scoring -->
+  <rect x="560" y="150" width="200" height="112" rx="12" fill="#231a34" stroke="#5a3f86" stroke-width="1.5"/>
+  <text class="t2" x="576" y="176">4 · NCF scoring</text>
+  <text class="s2" x="576" y="196">for each candidate hotel:</text>
+  <text class="s2" x="576" y="212">predict r̂(user, hotel)</text>
+  <text class="s2" x="576" y="228">one batched forward pass</text>
+  <text class="cnt" x="576" y="250">200 scored ratings</text>
+
+  <!-- step 5 rerank -->
+  <rect x="560" y="300" width="200" height="112" rx="12" fill="#2e2113" stroke="#8a6127" stroke-width="1.5"/>
+  <text class="t2" x="576" y="326">5 · Re-rank + rules</text>
+  <text class="s2" x="576" y="346">• blend price/sentiment</text>
+  <text class="s2" x="576" y="362">• diversity (not all resorts)</text>
+  <text class="s2" x="576" y="378">• business boosts / sponsored</text>
+  <text class="s2" x="576" y="394">• seasonality adjust</text>
+
+  <!-- step 6 out -->
+  <rect x="790" y="300" width="130" height="112" rx="12" fill="#13291a" stroke="#2f6b39" stroke-width="1.5"/>
+  <text class="t2" x="806" y="330">6 · Top-N</text>
+  <text class="s2" x="806" y="352">ranked list</text>
+  <text class="s2" x="806" y="369">+ "why" reasons</text>
+  <text class="s2" x="806" y="386">→ to app</text>
+
+  <!-- hotel store feeding candidate gen -->
+  <rect x="290" y="40" width="470" height="60" rx="12" fill="#13291a" stroke="#2f6b39" stroke-width="1.5"/>
+  <text class="t2" x="306" y="64">Hotel Profile Store + embeddings + ANN index</text>
+  <text class="s2" x="306" y="84">provides candidates &amp; item features for the destination</text>
+
+  <!-- flows -->
+  <path class="f2" d="M130,118 L130,158"/>
+  <path class="f2" d="M230,206 L288,206"/>
+  <path class="f2" d="M510,206 L558,206"/>
+  <path class="f2" d="M660,262 L660,298"/>
+  <path class="f2" d="M760,356 L788,356"/>
+  <path class="f2" d="M525,100 C450,120 420,120 400,148"/>
+</svg>
+<div class="fig-cap">Fig. B — Request funnel. Candidate generation is cheap and recall-oriented; NCF
+scoring is precise but only runs on the shortlist; re-ranking injects business logic the model
+shouldn't learn.</div>
+</div>
+
+<div class="step"><div class="n">1</div><div class="b"><b>Request in.</b> App sends <code>user_id</code>, destination, dates, party size.</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>Fetch profile.</b> Pull the customer's features + their learned embedding from the online feature store (single-digit ms).</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>Candidate generation.</b> Hard-filter to hotels actually bookable in that destination, then use ANN search over hotel embeddings and the paper's closeness/J-M neighbours to get ~200 promising candidates. This keeps NCF scoring fast.</div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>NCF scoring.</b> Batch the (user, candidate-hotel) pairs into <em>one</em> forward pass; the model returns a predicted rating r̂ per hotel.</div></div>
+<div class="step"><div class="n">5</div><div class="b"><b>Re-rank + rules.</b> Sort by r̂, then apply diversity (don't return five identical resorts), seasonality, price fit, and any business rules (promotions, availability urgency).</div></div>
+<div class="step"><div class="n">6</div><div class="b"><b>Return Top-N.</b> Send the ranked list with human-readable reasons ("matches your quiet + gym preference; travellers like you rated it 4.5").</div></div>
+
+<h2 id="s7"><span class="num">07</span>The NCF model — architecture &amp; code</h2>
+<p>This is the heart. It mirrors the paper's MLP: user &amp; hotel embeddings are concatenated
+(the paper's ⊕ operator, Eq. 1–2), optionally joined with engineered side-features, then pushed
+through Dense(256) → Dropout(0.5) → Dense(128) → Dense(64) → a single rating output (Eq. 3–6).</p>
+
+<div class="fig">
+<svg viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+  <defs>
+    <marker id="ar3" markerWidth="9" markerHeight="9" refX="6.5" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#5b6673"/></marker>
+    <style>.tt{fill:#e6edf3;font-size:12.5px;font-weight:700}.ss{fill:#9aa7b4;font-size:10.5px}
+      .ff{stroke:#5b6673;stroke-width:1.6;fill:none;marker-end:url(#ar3)}</style>
+  </defs>
+  <!-- inputs -->
+  <rect x="20" y="40" width="150" height="46" rx="10" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="tt" x="34" y="60">user_id</text><text class="ss" x="34" y="76">one-hot / index</text>
+  <rect x="20" y="120" width="150" height="46" rx="10" fill="#13291a" stroke="#2f6b39"/>
+  <text class="tt" x="34" y="140">hotel_id</text><text class="ss" x="34" y="156">one-hot / index</text>
+  <rect x="20" y="200" width="150" height="46" rx="10" fill="#2e2113" stroke="#8a6127"/>
+  <text class="tt" x="34" y="220">side features</text><text class="ss" x="34" y="236">price, amenities, sentiment</text>
+
+  <!-- embeddings -->
+  <rect x="210" y="40" width="130" height="46" rx="10" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="tt" x="224" y="60">User Embed</text><text class="ss" x="224" y="76">dim 64</text>
+  <rect x="210" y="120" width="130" height="46" rx="10" fill="#13291a" stroke="#2f6b39"/>
+  <text class="tt" x="224" y="140">Hotel Embed</text><text class="ss" x="224" y="156">dim 64</text>
+
+  <!-- concat -->
+  <rect x="380" y="90" width="120" height="120" rx="10" fill="#231a34" stroke="#5a3f86"/>
+  <text class="tt" x="398" y="140">Concat ⊕</text><text class="ss" x="398" y="158">64+64+feat</text>
+
+  <!-- dense stack -->
+  <rect x="540" y="70" width="120" height="40" rx="9" fill="#231a34" stroke="#5a3f86"/>
+  <text class="tt" x="554" y="94">Dense 256 · ReLU</text>
+  <rect x="540" y="120" width="120" height="40" rx="9" fill="#2a2036" stroke="#5a3f86"/>
+  <text class="ss" x="554" y="144">Dropout 0.5</text>
+  <rect x="540" y="170" width="120" height="40" rx="9" fill="#231a34" stroke="#5a3f86"/>
+  <text class="tt" x="554" y="194">Dense 128 · ReLU</text>
+  <rect x="540" y="220" width="120" height="40" rx="9" fill="#231a34" stroke="#5a3f86"/>
+  <text class="tt" x="554" y="244">Dense 64 · ReLU</text>
+
+  <!-- output -->
+  <rect x="700" y="140" width="150" height="60" rx="11" fill="#13291a" stroke="#2f6b39" stroke-width="1.6"/>
+  <text class="tt" x="716" y="166">Output: r̂(u,h)</text><text class="ss" x="716" y="184">predicted rating 1–5</text>
+
+  <!-- flows -->
+  <path class="ff" d="M170,63 L208,63"/>
+  <path class="ff" d="M170,143 L208,143"/>
+  <path class="ff" d="M340,63 C360,63 360,120 378,128"/>
+  <path class="ff" d="M340,143 L378,150"/>
+  <path class="ff" d="M170,223 C300,223 300,180 378,175"/>
+  <path class="ff" d="M500,150 L538,110"/>
+  <path class="ff" d="M600,110 L600,118"/>
+  <path class="ff" d="M600,160 L600,168"/>
+  <path class="ff" d="M600,210 L600,218"/>
+  <path class="ff" d="M660,240 C685,240 685,180 698,175"/>
+</svg>
+<div class="fig-cap">Fig. C — NCF architecture. The learned embeddings capture latent taste; side-features
+inject explicit knowledge; the MLP learns the non-linear match. Matches paper Eq. 1–6.</div>
+</div>
+
+<h4>The math, briefly (paper Eq. 1, 3–6)</h4>
+<div class="eq">r̂(u,i) = σ( W₂ · ReLU( W₁ · (Uᵤ ⊕ Iᵢ) + b₁ ) + b₂ )</div>
+<p class="sub">Uᵤ = user embedding, Iᵢ = hotel embedding, ⊕ = concatenate, then a stack of ReLU dense
+layers (256→128→64) produces the rating. Loss is MSE (Eq. 7); we track MAE &amp; RMSE (Eq. 8–9).</p>
+
+<h4>Model definition (PyTorch)</h4>
+<pre><code><span class="tok-k">import</span> torch, torch.nn <span class="tok-k">as</span> nn
+
+<span class="tok-k">class</span> <span class="tok-f">HotelNCF</span>(nn.Module):
+    <span class="tok-s">"""Neural Collaborative Filtering for hotel recommendation.
+    Mirrors the paper's MLP (Dense 256 -> Dropout .5 -> 128 -> 64 -> rating),
+    plus engineered side-features concatenated with the embeddings."""</span>
+    <span class="tok-k">def</span> <span class="tok-f">__init__</span>(self, n_users, n_hotels, n_side_feats,
+                 emb_dim=<span class="tok-n">64</span>, dropout=<span class="tok-n">0.5</span>):
+        <span class="tok-k">super</span>().__init__()
+        self.user_emb  = nn.Embedding(n_users,  emb_dim)
+        self.hotel_emb = nn.Embedding(n_hotels, emb_dim)
+        in_dim = emb_dim * <span class="tok-n">2</span> + n_side_feats
+        self.mlp = nn.Sequential(
+            nn.Linear(in_dim, <span class="tok-n">256</span>), nn.ReLU(), nn.Dropout(dropout),
+            nn.Linear(<span class="tok-n">256</span>, <span class="tok-n">128</span>),   nn.ReLU(),
+            nn.Linear(<span class="tok-n">128</span>, <span class="tok-n">64</span>),    nn.ReLU(),
+            nn.Linear(<span class="tok-n">64</span>,  <span class="tok-n">1</span>),
+        )
+        <span class="tok-c"># init embeddings small so cold IDs start near the mean</span>
+        nn.init.normal_(self.user_emb.weight,  std=<span class="tok-n">0.05</span>)
+        nn.init.normal_(self.hotel_emb.weight, std=<span class="tok-n">0.05</span>)
+
+    <span class="tok-k">def</span> <span class="tok-f">forward</span>(self, user_idx, hotel_idx, side_feats):
+        u = self.user_emb(user_idx)          <span class="tok-c"># (B, 64)</span>
+        h = self.hotel_emb(hotel_idx)        <span class="tok-c"># (B, 64)</span>
+        x = torch.cat([u, h, side_feats], dim=<span class="tok-n">1</span>)   <span class="tok-c"># the ⊕ concat</span>
+        r = self.mlp(x).squeeze(<span class="tok-n">-1</span>)               <span class="tok-c"># predicted rating</span>
+        <span class="tok-k">return</span> r</code></pre>
+
+<h4>Training loop (MSE loss, MAE/RMSE metrics — paper Eq. 7–9)</h4>
+<pre><code><span class="tok-k">import</span> torch, math
+<span class="tok-k">from</span> torch.utils.data <span class="tok-k">import</span> DataLoader
+
+<span class="tok-k">def</span> <span class="tok-f">train</span>(model, train_ds, val_ds, epochs=<span class="tok-n">100</span>, batch=<span class="tok-n">20</span>, lr=<span class="tok-n">1e-3</span>):
+    dl_tr = DataLoader(train_ds, batch_size=batch, shuffle=<span class="tok-k">True</span>)
+    dl_va = DataLoader(val_ds,   batch_size=<span class="tok-n">256</span>)
+    opt   = torch.optim.Adam(model.parameters(), lr=lr)
+    mse   = torch.nn.MSELoss()
+
+    <span class="tok-k">for</span> ep <span class="tok-k">in</span> <span class="tok-k">range</span>(epochs):
+        model.train()
+        <span class="tok-k">for</span> u, h, feats, y <span class="tok-k">in</span> dl_tr:
+            opt.zero_grad()
+            pred = model(u, h, feats)
+            loss = mse(pred, y)          <span class="tok-c"># MSE — paper's loss (Eq. 7)</span>
+            loss.backward(); opt.step()
+
+        <span class="tok-c"># --- validation: MAE + RMSE (Eq. 8, 9) ---</span>
+        model.eval(); abs_e = sq_e = n = <span class="tok-n">0.0</span>
+        <span class="tok-k">with</span> torch.no_grad():
+            <span class="tok-k">for</span> u, h, feats, y <span class="tok-k">in</span> dl_va:
+                p = model(u, h, feats)
+                abs_e += (p - y).abs().sum().item()
+                sq_e  += ((p - y)**<span class="tok-n">2</span>).sum().item()
+                n     += y.numel()
+        mae, rmse = abs_e / n, math.sqrt(sq_e / n)
+        <span class="tok-k">print</span>(<span class="tok-s">f"epoch {ep:3d}  MAE={mae:.4f}  RMSE={rmse:.4f}"</span>)
+    <span class="tok-k">return</span> model</code></pre>
+
+<div class="callout">
+  <b>Two heads, one model (recommended upgrade).</b> The paper predicts a rating (regression). For
+  ranking quality, add a second output trained with a pairwise/BPR loss so the model directly learns
+  "hotel A &gt; hotel B for this user." You keep the regression head for the score and use the ranking
+  head to order results. This is the single biggest quality lever beyond the paper.
+</div>
+
+<h2 id="s8"><span class="num">08</span>Cold-start &amp; data sparsity — the make-or-break</h2>
+<p>This is where most in-house recommenders die. The paper explicitly designs for it with global
+rating context (Eq. 12) and the Jeffries-Matusita distance (Eq. 13). Here's the concrete playbook
+for the three cold scenarios.</p>
+
+<table>
+  <thead><tr><th style="width:22%">Scenario</th><th style="width:39%">Problem</th><th style="width:39%">Our strategy</th></tr></thead>
+  <tbody>
+    <tr><td><b>New user</b><br><span class="pill user">cold</span></td>
+        <td>No history → no meaningful learned embedding.</td>
+        <td>Fall back to declared prefs + demographics; initialise their embedding as the average of
+        embeddings of users who share their declared budget/purpose (a J-M nearest-neighbour seed).
+        Recommend globally popular + preference-matched hotels until behaviour accrues.</td></tr>
+    <tr><td><b>New hotel</b><br><span class="pill hotel">cold</span></td>
+        <td>No ratings → weak hotel embedding.</td>
+        <td>Lean on <code>intrinsic</code> + <code>popularity</code> features (price band, amenities,
+        destination rank). Seed its embedding from similar hotels (same city, star, price, amenity
+        overlap). Give it a small "exploration" boost so it earns real feedback.</td></tr>
+    <tr><td><b>Sparse overall</b><br><span class="pill model">global</span></td>
+        <td>The user×hotel matrix is 99% empty.</td>
+        <td>Global rating context (Eq. 12): mix per-user signal with population priors. Side-features
+        mean the model is never relying on the embedding alone. Add implicit feedback (views, dwell)
+        to densify the interaction matrix.</td></tr>
+  </tbody>
+</table>
+
+<h4>Jeffries-Matusita distance for neighbour seeding (paper Eq. 12–13)</h4>
+<pre><code><span class="tok-k">import</span> numpy <span class="tok-k">as</span> np
+
+<span class="tok-k">def</span> <span class="tok-f">jm_distance</span>(p_u, p_v):
+    <span class="tok-s">"""Jeffries-Matusita distance between two users' global rating
+    distributions p_u, p_v (each a normalized histogram over rating bins).
+    Paper Eq. 12 gives the Bhattacharyya-style overlap P(u,v);
+    Eq. 13: D = sqrt(1 - P(u,v)).  Lower D = more similar taste."""</span>
+    P_uv = np.sum(np.sqrt(p_u * p_v))      <span class="tok-c"># overlap coefficient (Eq. 12)</span>
+    <span class="tok-k">return</span> np.sqrt(<span class="tok-k">max</span>(<span class="tok-n">0.0</span>, <span class="tok-n">1.0</span> - P_uv))    <span class="tok-c"># J-M distance (Eq. 13)</span>
+
+<span class="tok-k">def</span> <span class="tok-f">seed_cold_user_embedding</span>(new_user_prefs, user_table, user_emb_matrix, k=<span class="tok-n">20</span>):
+    <span class="tok-s">"""Cold user: average the embeddings of the k most similar warm users
+    (by declared prefs + J-M distance on rating distributions)."""</span>
+    sims = []
+    <span class="tok-k">for</span> uid, row <span class="tok-k">in</span> user_table.items():
+        <span class="tok-k">if</span> row[<span class="tok-s">"budget_band"</span>] != new_user_prefs[<span class="tok-s">"budget_band"</span>]:
+            <span class="tok-k">continue</span>                      <span class="tok-c"># hard match on budget first</span>
+        d = jm_distance(new_user_prefs[<span class="tok-s">"rating_hist"</span>], row[<span class="tok-s">"rating_hist"</span>])
+        sims.append((d, uid))
+    sims.sort()
+    neigh = [uid <span class="tok-k">for</span> _, uid <span class="tok-k">in</span> sims[:k]]
+    <span class="tok-k">return</span> user_emb_matrix[neigh].mean(axis=<span class="tok-n">0</span>)   <span class="tok-c"># warm-start vector</span></code></pre>
+
+<h2 id="s9"><span class="num">09</span>Serving &amp; the ranking API</h2>
+<p>Serving turns the trained model + profiles into a low-latency endpoint. Below is a FastAPI service
+implementing the candidate→score→rerank funnel from Fig. B.</p>
+
+<h4>The recommendation endpoint</h4>
+<pre><code><span class="tok-k">from</span> fastapi <span class="tok-k">import</span> FastAPI
+<span class="tok-k">from</span> pydantic <span class="tok-k">import</span> BaseModel
+<span class="tok-k">import</span> torch, numpy <span class="tok-k">as</span> np
+
+app = FastAPI()
+
+<span class="tok-k">class</span> <span class="tok-f">RecoRequest</span>(BaseModel):
+    user_id: str
+    destination: str
+    check_in: str
+    nights: int = <span class="tok-n">1</span>
+    party_size: int = <span class="tok-n">1</span>
+    top_n: int = <span class="tok-n">10</span>
+
+<span class="tok-f">@app.post</span>(<span class="tok-s">"/recommend"</span>)
+<span class="tok-k">def</span> <span class="tok-f">recommend</span>(req: RecoRequest):
+    <span class="tok-c"># 1. profile lookup (online feature store)</span>
+    user = feature_store.get_user(req.user_id)          <span class="tok-c"># features + embedding idx</span>
+    user_idx = user[<span class="tok-s">"emb_idx"</span>]
+
+    <span class="tok-c"># 2. candidate generation — hard filters + ANN, returns ~200 hotels</span>
+    cands = candidate_gen(
+        destination=req.destination,
+        dates=(req.check_in, req.nights),
+        budget_band=user[<span class="tok-s">"budget_band"</span>],
+        user_embedding=user[<span class="tok-s">"embedding"</span>],   <span class="tok-c"># FAISS ANN nearest hotels</span>
+        limit=<span class="tok-n">200</span>,
+    )
+
+    <span class="tok-c"># 3. build the scoring batch</span>
+    hotel_idx  = torch.tensor([c[<span class="tok-s">"emb_idx"</span>] <span class="tok-k">for</span> c <span class="tok-k">in</span> cands])
+    user_batch = torch.full((<span class="tok-k">len</span>(cands),), user_idx, dtype=torch.long)
+    side_feats = torch.tensor(np.stack([
+        build_side_features(user, c) <span class="tok-k">for</span> c <span class="tok-k">in</span> cands]), dtype=torch.float)
+
+    <span class="tok-c"># 4. one batched NCF forward pass</span>
+    <span class="tok-k">with</span> torch.no_grad():
+        scores = model(user_batch, hotel_idx, side_feats).numpy()
+
+    <span class="tok-c"># 5. re-rank: blend model score with business signals + diversity</span>
+    ranked = rerank(cands, scores,
+                    price_fit_weight=<span class="tok-n">0.15</span>,
+                    sentiment_weight=<span class="tok-n">0.15</span>,
+                    diversity=<span class="tok-k">True</span>,
+                    season=season_of(req.check_in))
+
+    <span class="tok-c"># 6. return with explanations</span>
+    <span class="tok-k">return</span> {<span class="tok-s">"destination"</span>: req.destination,
+            <span class="tok-s">"results"</span>: [
+              {<span class="tok-s">"hotel_id"</span>: h[<span class="tok-s">"hotel_id"</span>],
+               <span class="tok-s">"score"</span>: <span class="tok-k">round</span>(<span class="tok-k">float</span>(s), <span class="tok-n">3</span>),
+               <span class="tok-s">"why"</span>: explain(user, h)}
+              <span class="tok-k">for</span> h, s <span class="tok-k">in</span> ranked[:req.top_n]]}</code></pre>
+
+<h4>Sample response</h4>
+<pre><code>{
+  <span class="tok-s">"destination"</span>: <span class="tok-s">"Goa"</span>,
+  <span class="tok-s">"results"</span>: [
+    {<span class="tok-s">"hotel_id"</span>: <span class="tok-s">"h_55871"</span>, <span class="tok-s">"score"</span>: <span class="tok-n">4.61</span>,
+     <span class="tok-s">"why"</span>: <span class="tok-s">"Matches your quiet + gym prefs; strong service sentiment; fits mid budget"</span>},
+    {<span class="tok-s">"hotel_id"</span>: <span class="tok-s">"h_20194"</span>, <span class="tok-s">"score"</span>: <span class="tok-n">4.48</span>,
+     <span class="tok-s">"why"</span>: <span class="tok-s">"Travellers with similar taste rated it 4.5; central, near transit"</span>},
+    {<span class="tok-s">"hotel_id"</span>: <span class="tok-s">"h_71622"</span>, <span class="tok-s">"score"</span>: <span class="tok-n">4.40</span>,
+     <span class="tok-s">"why"</span>: <span class="tok-s">"Popular in Goa this season; high value-for-money sentiment"</span>}
+  ]
+}</code></pre>
+
+<div class="callout warn">
+  <b>Latency budget.</b> Target &lt; 150 ms p95. Candidate gen (ANN) ~20 ms, feature fetch ~10 ms,
+  a batched NCF pass over 200 candidates ~15 ms on CPU. Cache hot destinations, and pre-compute
+  hotel embeddings so serving only does the user side live.
+</div>
+
+<h2 id="s10"><span class="num">10</span>Training pipeline &amp; MLOps</h2>
+<p>Profiles and the model must stay fresh without manual babysitting. Two cadences: <b>features</b>
+refresh continuously/nightly; the <b>model</b> retrains on a schedule (weekly) plus on drift alarms.</p>
+
+<div class="fig">
+<svg viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+  <defs><marker id="ar4" markerWidth="9" markerHeight="9" refX="6.5" refY="3" orient="auto">
+    <path d="M0,0 L7,3 L0,6 Z" fill="#5b6673"/></marker>
+    <style>.tt{fill:#e6edf3;font-size:12px;font-weight:700}.ss{fill:#9aa7b4;font-size:10px}
+    .ff{stroke:#5b6673;stroke-width:1.6;fill:none;marker-end:url(#ar4)}</style></defs>
+  <rect x="15" y="90" width="130" height="56" rx="10" fill="#12233b" stroke="#2f5c8f"/>
+  <text class="tt" x="29" y="114">Raw events</text><text class="ss" x="29" y="132">warehouse tables</text>
+  <rect x="180" y="90" width="130" height="56" rx="10" fill="#13291a" stroke="#2f6b39"/>
+  <text class="tt" x="194" y="114">Build triples</text><text class="ss" x="194" y="132">(user,hotel,rating)</text>
+  <rect x="345" y="90" width="130" height="56" rx="10" fill="#231a34" stroke="#5a3f86"/>
+  <text class="tt" x="359" y="114">Train NCF</text><text class="ss" x="359" y="132">100 epochs</text>
+  <rect x="510" y="90" width="130" height="56" rx="10" fill="#231a34" stroke="#5a3f86"/>
+  <text class="tt" x="524" y="114">Offline eval</text><text class="ss" x="524" y="132">RMSE / NDCG gate</text>
+  <rect x="675" y="90" width="130" height="56" rx="10" fill="#2e2113" stroke="#8a6127"/>
+  <text class="tt" x="689" y="114">Registry +</text><text class="ss" x="689" y="132">canary deploy</text>
+  <rect x="675" y="10" width="130" height="46" rx="10" fill="#2e2113" stroke="#8a6127"/>
+  <text class="tt" x="689" y="30">A/B test</text><text class="ss" x="689" y="46">online metrics</text>
+  <path class="ff" d="M145,118 L178,118"/><path class="ff" d="M310,118 L343,118"/>
+  <path class="ff" d="M475,118 L508,118"/><path class="ff" d="M640,118 L673,118"/>
+  <path class="ff" d="M740,90 L740,58"/>
+  <path class="ff" d="M675,33 C560,33 560,80 545,88"/>
+  <text class="ss" x="558" y="76">promote if wins</text>
+</svg>
+<div class="fig-cap">Fig. D — Retraining loop with an offline quality gate and an online A/B canary before full rollout.</div>
+</div>
+
+<ul class="clean">
+  <li><b>Train/serve parity:</b> compute features once in the feature store and read the same values online — never re-implement feature logic in the serving code.</li>
+  <li><b>Time-based split:</b> validate on the most recent slice of interactions, not a random split, so metrics reflect real forward prediction.</li>
+  <li><b>Drift monitors:</b> alarm on input drift (feature distributions shift) and output drift (score distribution or CTR drops) → trigger retrain.</li>
+  <li><b>Shadow + canary:</b> new model scores traffic in shadow first, then serves a small % (canary) before full promotion.</li>
+  <li><b>Reproducibility:</b> version data snapshot + code + hyperparams together in the model registry.</li>
+</ul>
+
+<h2 id="s11"><span class="num">11</span>Evaluation &amp; metrics</h2>
+<p>Split metrics into <b>offline</b> (does the model predict well?) and <b>online</b> (does it move the
+business?). The paper reports the offline set; production adds online.</p>
+
+<div class="grid2">
+  <div class="card"><span class="pill model">Offline (from the paper)</span>
+    <ul class="clean" style="margin-top:8px">
+      <li><b>RMSE / MAE</b> — rating prediction error. Paper: RMSE 0.669 (beats CF 0.85, CBF 0.78).</li>
+      <li><b>Top-K accuracy</b> — is the true hotel in the top K? Paper: 84% @ top-5.</li>
+      <li><b>NDCG@K</b> — rank quality with position discounting (add this; it's the ranking gold standard).</li>
+      <li><b>Coverage / novelty</b> — is it recommending a diverse catalog, not just the top 10 hotels?</li>
+    </ul>
+  </div>
+  <div class="card"><span class="pill serve">Online (production A/B)</span>
+    <ul class="clean" style="margin-top:8px">
+      <li><b>CTR</b> on recommended hotels.</li>
+      <li><b>Booking conversion</b> from recommendations — the metric that pays the bills.</li>
+      <li><b>Revenue / booking value</b> per session.</li>
+      <li><b>Cancellation &amp; satisfaction</b> — guard against recommending regretted bookings.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="callout ok">
+  <b>Baseline discipline:</b> always ship against a simple baseline (most-popular-in-destination and
+  classic item-CF). The paper's whole point is that NCF beats these — prove it holds on <em>your</em>
+  data before trusting the deep model.
+</div>
+
+<h2 id="s12"><span class="num">12</span>Build roadmap</h2>
+<p>A pragmatic sequence — each phase is shippable and de-risks the next.</p>
+
+<div class="step"><div class="n">1</div><div class="b"><b>Weeks 1–2 · Data foundation.</b> Wire up event ingestion; define and populate the customer &amp; hotel profile tables; stand up the feature store. Ship a naive "most-popular-in-destination" baseline API.</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>Weeks 3–4 · Feature engineering.</b> Build the behavioural aggregates, amenity/location vectors, and the review-sentiment pipeline (the 0.94-correlation feature).</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>Weeks 5–7 · NCF model v1.</b> Train the MLP on (user, hotel, rating) triples; hit offline RMSE/Top-K targets; beat the baseline offline.</div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>Weeks 8–9 · Serving funnel.</b> Candidate gen (ANN + filters), batched scoring, re-ranking, explanations. Ship the <code>/recommend</code> endpoint behind a feature flag.</div></div>
+<div class="step"><div class="n">5</div><div class="b"><b>Weeks 10–11 · Cold-start hardening.</b> J-M neighbour seeding, global-popularity fallbacks, exploration boosts for new hotels.</div></div>
+<div class="step"><div class="n">6</div><div class="b"><b>Weeks 12+ · MLOps &amp; A/B.</b> Automate retraining, drift monitors, canary + A/B testing. Iterate on online conversion, then add the pairwise ranking head.</div></div>
+
+<div class="footer">
+  <p><b>Sources.</b> Aarif K., Deepika J., Ashwin Kumar M., Sanjana P. — <em>Deep neural collaborative
+  filtering model for personalized travel recommendation.</em> Scientific Reports 16, 4602 (2026).
+  <a class="inline" href="https://www.nature.com/articles/s41598-025-34585-0" target="_blank">https://www.nature.com/articles/s41598-025-34585-0</a></p>
+  <p>The architecture, schemas, code, and MLOps design above adapt the paper's NCF method to a
+  production hotel-recommendation system. Reported figures (RMSE 0.669, Top-5 84%, sentiment
+  correlation 0.94, 100 epochs / batch 20 / 3 layers / embedding 64) are the paper's results on its
+  own travel dataset; treat them as targets to validate on your data, not guarantees.</p>
+</div>
+
+</div>
+</body>
+</html>
